@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dropout Risk Explorer 2026 — Visual Storytelling Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Executive Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <div class="brand-badge" id="brandBadge">DATA 2210 · VISUAL ANALYTICS</div>
+        <h1 id="pageTitle">大学生退学风险全景看板：究竟什么在真正推高退学率？</h1>
+        <p class="subtitle" id="pageSubtitle">基于 100,000 名大学生真实数据集的交互式探索 · 点击筛选器或任意柱状图即可实时联动全部图表</p>
+      </div>
+      <div class="header-right">
+        <div class="cohort-pill" id="cohortPill">
+          <span class="pulse-dot"></span>
+          <span id="cohortPillText">当前样本：100,000 / 100,000 人</span>
+        </div>
+        <button type="button" class="lang-toggle" id="langToggleBtn" aria-label="Switch language">
+          <span class="lang-active" id="langZhLabel">中文</span>
+          <span class="lang-sep">/</span>
+          <span id="langEnLabel">EN</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sticky Power BI / Tableau Slicer Bar -->
+    <section class="slicer-bar" aria-label="Global Slicers">
+      <div class="slicer-header">
+        <span class="slicer-title" id="slicerBarTitle">全局切片器 (点击即时筛选全部 100,000 名学生)</span>
+        <button type="button" class="reset-btn" id="resetFiltersBtn">重置筛选</button>
+      </div>
+      <div class="slicer-grid">
+        <div class="slicer-item">
+          <label for="filterIncome" id="lblFilterIncome">家庭收入</label>
+          <select id="filterIncome">
+            <option value="all">全部收入</option>
+            <option value="0">Low (低收入)</option>
+            <option value="1">Middle (中等收入)</option>
+            <option value="2">High (高收入)</option>
+          </select>
+        </div>
+        <div class="slicer-item">
+          <label for="filterStudyMode" id="lblFilterStudyMode">学习模式</label>
+          <select id="filterStudyMode">
+            <option value="all">全部模式</option>
+            <option value="0">Full-time (全日制)</option>
+            <option value="1">Part-time (半日制)</option>
+            <option value="2">Online (线上)</option>
+          </select>
+        </div>
+        <div class="slicer-item">
+          <label for="filterCourseType" id="lblFilterCourseType">专业大类</label>
+          <select id="filterCourseType">
+            <option value="all">全部专业</option>
+            <option value="0">STEM</option>
+            <option value="1">Business</option>
+            <option value="2">Arts &amp; Humanities</option>
+            <option value="3">Health Sciences</option>
+            <option value="4">Law &amp; Social Sciences</option>
+          </select>
+        </div>
+        <div class="slicer-item">
+          <label for="filterRegion" id="lblFilterRegion">地区范围</label>
+          <select id="filterRegion">
+            <option value="all">全部国家 (100,000)</option>
+            <option value="usa">仅美国 USA (29,979)</option>
+            <option value="nonusa">非美国 (70,021)</option>
+          </select>
+        </div>
+        <div class="slicer-item">
+          <label for="filterTuition" id="lblFilterTuition">学费缴纳</label>
+          <select id="filterTuition">
+            <option value="all">全部状态</option>
+            <option value="1">按时缴清 (Up to Date)</option>
+            <option value="0">存在欠费 (Overdue)</option>
+          </select>
+        </div>
+        <div class="slicer-item">
+          <label for="filterPartTime" id="lblFilterPartTime">兼职打工</label>
+          <select id="filterPartTime">
+            <option value="all">全部</option>
+            <option value="1">有兼职 (Has Job)</option>
+            <option value="0">无兼职 (No Job)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Empty Filter Banner -->
+    <div class="empty-banner hidden" id="emptyBanner">
+      <strong id="emptyBannerTitle">当前筛选条件下没有匹配的学生记录 (0 人)</strong>
+      <span id="emptyBannerDesc">请放宽部分筛选条件，或点击“重置筛选”恢复全部 100,000 名学生。</span>
+      <button type="button" class="reset-btn" id="emptyResetBtn">恢复全部数据</button>
+    </div>
+
+    <!-- Row 1: 4 Executive KPI Cards -->
+    <section class="kpi-row">
+      <article class="kpi-card kpi-primary">
+        <div class="kpi-body">
+          <div class="kpi-label" id="kpi1Label">当前群体整体退学率</div>
+          <div class="kpi-value" id="kpi1Value">32.0%</div>
+          <div class="kpi-sub" id="kpi1Sub">32,004 / 100,000 人退学 · 基准线 32.0%</div>
+        </div>
+        <div class="kpi-gauge-wrap" id="kpi1Gauge"></div>
+      </article>
+
+      <article class="kpi-card kpi-accent-red">
+        <div class="kpi-label" id="kpi2Label">#1 最强预警信号：第一学期 GPA</div>
+        <div class="kpi-value" id="kpi2Value">r = -0.57</div>
+        <div class="kpi-sub" id="kpi2Sub">GPA &lt; 1.5 退学率 87.7% vs 3.5+ 仅 2.0%</div>
+      </article>
+
+      <article class="kpi-card kpi-accent-amber">
+        <div class="kpi-label" id="kpi3Label">最大经济鸿沟：低收入 vs 高收入</div>
+        <div class="kpi-value" id="kpi3Value">2.15×</div>
+        <div class="kpi-sub" id="kpi3Sub">低收入 42.9% vs 高收入 20.0%（差 22.9 个百分点）</div>
+      </article>
+
+      <article class="kpi-card kpi-accent-purple">
+        <div class="kpi-label" id="kpi4Label">红色高危区 (GPA &lt; 2.0 或挂科 ≥ 4 门)</div>
+        <div class="kpi-value" id="kpi4Value">68.5%</div>
+        <div class="kpi-sub" id="kpi4Sub">占当前学生 28.4%，贡献了半数以上退学</div>
+      </article>
+    </section>
+
+    <!-- Chapter 1: Hero Ranking + 30-Second Story Card -->
+    <section class="chapter-section">
+      <div class="chapter-header">
+        <span class="chapter-num">01</span>
+        <div>
+          <h2 id="ch1Title">全局一图看懂：哪些因素和退学率强相关？</h2>
+          <p class="chapter-desc" id="ch1Desc">条越长代表相关性越强。绿色向左 = 保护因素（越高越不容易退学）；红色向右 = 风险因素（越高越容易退学）；灰色 = 几乎无影响。点击任意条柱可在下方第 2 章查看它的详细曲线。</p>
+        </div>
+      </div>
+
+      <div class="hero-grid">
+        <div class="card hero-chart-card">
+          <div class="card-toolbar">
+            <div class="segmented-tabs" id="rankViewTabs">
+              <button type="button" class="seg-btn active" data-view="top15" id="tabTop15">Top 15 最强因素</button>
+              <button type="button" class="seg-btn" data-view="all" id="tabAllFactors">全部 28 项因素</button>
+            </div>
+            <div class="pill-group" id="domainPills">
+              <button type="button" class="pill active" data-domain="all" id="domAll">全部领域</button>
+              <button type="button" class="pill" data-domain="academic" id="domAcademic">学业成绩</button>
+              <button type="button" class="pill" data-domain="habits" id="domHabits">学习习惯</button>
+              <button type="button" class="pill" data-domain="money" id="domMoney">经济与打工</button>
+              <button type="button" class="pill" data-domain="wellbeing" id="domWellbeing">心理与状态</button>
+              <button type="button" class="pill" data-domain="demographics" id="domDemo">背景特征</button>
+            </div>
+          </div>
+
+          <div class="tornado-legend" id="tornadoLegend">
+            <span class="leg-item"><i class="dot dot-teal"></i><span id="legTeal">保护因素 (越高越安全, r &lt; 0)</span></span>
+            <span class="leg-item"><i class="dot dot-coral"></i><span id="legCoral">推高风险因素 (越高越危险, r &gt; 0)</span></span>
+            <span class="leg-item"><i class="dot dot-gray"></i><span id="legGray">几乎无关 (|r| &lt; 0.05)</span></span>
+          </div>
+
+          <div class="chart-container" id="tornadoChartWrap"></div>
+        </div>
+
+        <aside class="card story-summary-card">
+          <div class="story-card-header">
+            <span class="story-badge" id="storyBadge">30 秒看懂核心结论</span>
+            <h3 id="storyCardTitle">退学不是随机事件，而是由三大“多米诺骨牌”驱动</h3>
+          </div>
+          <div class="story-pillars" id="storyPillars">
+            <!-- Populated dynamically with live numbers -->
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Chapter 2: Where Are the Danger Zones? -->
+    <section class="chapter-section">
+      <div class="chapter-header">
+        <span class="chapter-num">02</span>
+        <div>
+          <h2 id="ch2Title">危险拐点在哪里？从“安全区”到“悬崖区”的真实曲线</h2>
+          <p class="chapter-desc" id="ch2Desc">相关性不只是数字，它表现为肉眼可见的“风险悬崖”。虚线为 32.0% 全局平均退学率。</p>
+        </div>
+      </div>
+
+      <div class="grid-2x2">
+        <!-- Card 2A: Academic Cliff -->
+        <article class="card">
+          <div class="card-head-row">
+            <div>
+              <h3 id="card2aTitle">学业悬崖：成绩与挂科</h3>
+              <p class="card-sub" id="card2aSub">第一学期 GPA 跌破 2.0 或挂科超过 3 门后风险急剧飙升</p>
+            </div>
+            <div class="segmented-tabs small">
+              <button type="button" class="seg-btn active" data-2a="gpa1" id="btn2aGpa">第一学期 GPA</button>
+              <button type="button" class="seg-btn" data-2a="units_failed" id="btn2aFail">挂科门数</button>
+            </div>
+          </div>
+          <div class="callout-strip callout-red" id="callout2a"></div>
+          <div class="chart-container" id="chart2a"></div>
+        </article>
+
+        <!-- Card 2B: Daily Habits -->
+        <article class="card">
+          <div class="card-head-row">
+            <div>
+              <h3 id="card2bTitle">日常学习习惯与参与度</h3>
+              <p class="card-sub" id="card2bSub">出勤率、拖延交作业和登录学习系统次数稳定预示退学风险</p>
+            </div>
+          </div>
+          <div class="pill-group compact" id="habitsTabs">
+            <button type="button" class="pill active" data-2b="attendance" id="btn2bAtt">出勤率</button>
+            <button type="button" class="pill" data-2b="missed_deadlines" id="btn2bDead">错过截止日期</button>
+            <button type="button" class="pill" data-2b="assignments" id="btn2bAsgn">作业提交率</button>
+            <button type="button" class="pill" data-2b="lms" id="btn2bLms">每周 LMS 登录</button>
+            <button type="button" class="pill" data-2b="library" id="btn2bLib">每月去图书馆</button>
+          </div>
+          <div class="callout-strip callout-teal" id="callout2b"></div>
+          <div class="chart-container" id="chart2b"></div>
+        </article>
+
+        <!-- Card 2C: Financial Squeeze -->
+        <article class="card">
+          <div class="card-head-row">
+            <div>
+              <h3 id="card2cTitle">经济压力与打工挤压</h3>
+              <p class="card-sub" id="card2cSub">低家庭收入 + 欠缴学费 / 超长打工时间形成双重挤压</p>
+            </div>
+            <div class="segmented-tabs small">
+              <button type="button" class="seg-btn active" data-2c="income_tuition" id="btn2cInc">收入 × 学费</button>
+              <button type="button" class="seg-btn" data-2c="work_hours" id="btn2cWork">每周打工时长</button>
+            </div>
+          </div>
+          <div class="callout-strip callout-amber" id="callout2c"></div>
+          <div class="chart-container" id="chart2c"></div>
+        </article>
+
+        <!-- Card 2D: Interactive Any-Factor Explorer -->
+        <article class="card card-explorer">
+          <div class="card-head-row">
+            <div>
+              <h3 id="card2dTitle">任意指标深挖器</h3>
+              <p class="card-sub" id="card2dSub">点击第 1 章任意柱状图，或从下方下拉框选择任意特征查看分段退学率</p>
+            </div>
+          </div>
+          <div class="explorer-select-row">
+            <label for="explorerSelect" id="lblExplorerSelect">当前查看指标：</label>
+            <select id="explorerSelect"></select>
+          </div>
+          <div class="callout-strip callout-slate" id="callout2d"></div>
+          <div class="chart-container" id="chart2d"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Chapter 3: When Two Problems Collide (2D Heatmaps) -->
+    <section class="chapter-section">
+      <div class="chapter-header">
+        <span class="chapter-num">03</span>
+        <div>
+          <h2 id="ch3Title">当两个问题叠加碰撞：双因素风险热力图</h2>
+          <p class="chapter-desc" id="ch3Desc">单一问题或许还能勉强应付，但两个不利条件叠加时退学率会呈倍数放大；第 3 个标签还将揭开一个著名的“反直觉陷阱”。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-toolbar">
+          <div class="segmented-tabs" id="heatmapTabs">
+            <button type="button" class="seg-btn active" data-hm="gpa_att" id="hmTab1">GPA × 出勤率</button>
+            <button type="button" class="seg-btn" data-hm="inc_work" id="hmTab2">家庭收入 × 打工时长</button>
+            <button type="button" class="seg-btn" data-hm="stress_mh" id="hmTab3">压力等级 × 心理健康支持 (揭秘反转)</button>
+          </div>
+        </div>
+
+        <div class="heatmap-layout">
+          <div class="heatmap-main" id="heatmapContainer"></div>
+          <aside class="heatmap-story" id="heatmapStory"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 4: Myth Busters -->
+    <section class="chapter-section">
+      <div class="chapter-header">
+        <span class="chapter-num">04</span>
+        <div>
+          <h2 id="ch4Title">打破刻板印象：哪些“以为很重要”的因素其实几乎无关？</h2>
+          <p class="chapter-desc" id="ch4Desc">无论性别、所选专业、年龄还是国籍，各组退学率都几乎水平贴合在 32.0% 基准线附近——真正拉开差距的是成绩、习惯和经济条件。</p>
+        </div>
+      </div>
+
+      <div class="myth-grid">
+        <article class="card mini-card">
+          <h3 id="myth1Title">性别 (Gender)</h3>
+          <div class="chart-container" id="mythGender"></div>
+        </article>
+        <article class="card mini-card">
+          <h3 id="myth2Title">专业大类 (Course Type)</h3>
+          <div class="chart-container" id="mythCourse"></div>
+        </article>
+        <article class="card mini-card">
+          <h3 id="myth3Title">年龄段 (Age Group)</h3>
+          <div class="chart-container" id="mythAge"></div>
+        </article>
+        <article class="card mini-card">
+          <h3 id="myth4Title">主要国籍分布 (Top Nationalities)</h3>
+          <div class="chart-container" id="mythNationality"></div>
+        </article>
+      </div>
+
+      <div class="transparency-box">
+        <div class="trans-text">
+          <strong id="transTitle">数据透明度提示：关于国籍与样本构成</strong>
+          <p id="transDesc">本数据集包含 15 个国籍的学生（其中美国 USA 占 29,979 人，约 30%），且美国学生与非美国学生的退学规律高度一致。你可以点击右侧按钮一键切换至“仅看 USA 学生”进行现场验证。</p>
+        </div>
+        <button type="button" class="usa-quick-btn" id="toggleUsaQuickBtn">仅看美国 USA 学生 (29,979)</button>
+      </div>
+    </section>
+
+    <!-- Chapter 5: Interactive Student Risk Simulator -->
+    <section class="chapter-section">
+      <div class="chapter-header">
+        <span class="chapter-num">05</span>
+        <div>
+          <h2 id="ch5Title">亲手试一试：学生退学风险实时模拟器</h2>
+          <p class="chapter-desc" id="ch5Desc">基于全量 100,000 条数据训练的 8 因素校准模型（测试集 AUC = 0.89+）。拖动滑块改变学生状态，实时查看退学概率以及每个因素把风险“推高”或“拉低”了多少。</p>
+        </div>
+      </div>
+
+      <div class="card simulator-card">
+        <div class="persona-bar">
+          <span class="persona-label" id="personaLabel">一键体验典型学生画像：</span>
+          <button type="button" class="persona-btn persona-danger" data-persona="high_risk" id="personaHigh">高危打工学生</button>
+          <button type="button" class="persona-btn persona-warn" data-persona="borderline" id="personaMid">边缘预警学生</button>
+          <button type="button" class="persona-btn persona-safe" data-persona="thriving" id="personaSafe">稳健高分学生</button>
+        </div>
+
+        <div class="sim-layout">
+          <div class="sim-controls" id="simControls">
+            <!-- 8 sliders / toggles rendered by JS -->
+          </div>
+          <div class="sim-output">
+            <div class="sim-gauge-card">
+              <div id="simGaugeWrap"></div>
+              <div class="sim-risk-badge" id="simRiskBadge">MODERATE RISK</div>
+              <div class="sim-model-meta" id="simModelMeta"></div>
+            </div>
+            <div class="sim-waterfall-card">
+              <h3 id="simWaterfallTitle">为什么是这个风险值？各因素贡献拆解（相对平均水平）</h3>
+              <div id="simWaterfallWrap"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer" id="appFooter">
+      Student Dropout Risk 2026 Interactive Storytelling Dashboard · 100,000 Rows · Pure Offline HTML/SVG/JS
+    </footer>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div class="floating-tooltip hidden" id="floatingTooltip" role="tooltip"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
